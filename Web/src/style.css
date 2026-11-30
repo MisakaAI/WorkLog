@@ -194,7 +194,7 @@ main { max-width: 1540px; padding: 32px 32px 48px; margin: 0 auto; }
 .todo-item .el-checkbox { flex: none; height: auto; margin-right: 0; align-items: flex-start; padding-top: 4px; }
 .todo-item .el-checkbox__input { margin-top: 4px; }
 .todo-title { flex: 1; min-width: 0; background: none; border: none; padding: 4px 0; text-align: left; cursor: pointer; white-space: normal; overflow-wrap: anywhere; line-height: 1.6; color: var(--text-primary); font-size: inherit; font-family: inherit; }
-.todo-title:hover { color: var(--accent); text-decoration: underline; }
+.todo-title:hover { color: var(--accent); }
 .todo-item.checked .todo-title { text-decoration: line-through; color: var(--text-muted); }
 .empty { padding: 26px 18px; text-align: center; color: var(--text-muted); font-size: 13px; }
 .loading-state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 64px 24px; margin: 64px auto; max-width: min(540px, 92vw); color: var(--text-secondary); text-align: center; }
