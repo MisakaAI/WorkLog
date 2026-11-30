@@ -218,6 +218,12 @@ async function reloadConflict() {
   if (disposed || props.date !== date || loadedDate.value !== date) return
   await load(false, { discardDraft: true })
 }
+function handleKeydown(event) {
+  if ((event.ctrlKey || event.metaKey) && event.key === 's') {
+    event.preventDefault()
+    save('manual')
+  }
+}
 // 草稿只保存在组件内存中，关闭页面会丢失；离开前提示，而不是假定自动保存已完成。
 function beforeUnload(event) {
   if (!drafts.size && !sourceChanged.value) return
@@ -236,7 +242,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="worklog-panel panel" aria-label="工作日志" :aria-busy="loading">
+  <section class="worklog-panel panel" aria-label="工作日志" :aria-busy="loading" @keydown="handleKeydown">
     <div class="worklog-toolbar" role="toolbar" aria-label="日志格式，窄屏可横向滚动" tabindex="0">
       <div class="worklog-tools">
         <ElButton v-for="tool in tools" :key="tool.label" text class="icon-button" :class="{ 'is-active': tool.active && editor?.isActive(tool.active, tool.attrs) }" :title="tool.label" :aria-label="tool.label" :aria-pressed="tool.active ? !!editor?.isActive(tool.active, tool.attrs) : undefined" :disabled="locked || !editor || (tool.can && !tool.can(editor.can().chain()).run())" @mousedown.prevent @click="tool.run(editor.chain().focus()).run()"><component :is="tool.icon" size="18" aria-hidden="true" /></ElButton>
