@@ -79,6 +79,8 @@ const selectedProject = ref(ALL_PROJECTS)
 const priorityOnly = ref(false)
 const todoFilter = ref('待完成')
 const newTodo = ref('')
+const todoDialog = ref(false)
+const editingTodo = reactive({ id: null, title: '', description: '' })
 const today = useToday()
 const selectedDate = ref(today.value)
 const dayChanged = ref(false)
@@ -359,9 +361,32 @@ async function addTodo() {
   data.value.todos.push({ id, title: newTodo.value.trim(), done: false })
   if (await persist()) newTodo.value = ''
 }
-function deleteTodo(id) {
+function openTodo(todo) {
+  editingTodo.id = todo.id
+  editingTodo.title = todo.title
+  editingTodo.description = todo.description || ''
+  todoDialog.value = true
+}
+async function saveTodo() {
   if (persisting.value) return
-  data.value.todos = data.value.todos.filter(todo => todo.id !== id)
+  if (!editingTodo.title.trim()) return ElMessage.warning('请输入待办标题')
+  const todo = data.value.todos.find(t => t.id === editingTodo.id)
+  if (!todo) return
+  todo.title = editingTodo.title.trim()
+  todo.description = editingTodo.description.trim()
+  if (await persist()) todoDialog.value = false
+}
+async function deleteTodo(id) {
+  if (persisting.value) return
+  const todo = data.value.todos.find(t => t.id === id)
+  if (!todo) return
+  try {
+    await ElMessageBox.confirm(`确定删除待办"${todo.title}"？删除后无法恢复。`, '删除待办', {
+      confirmButtonText: '删除', cancelButtonText: '取消', type: 'warning',
+    })
+  } catch { return }
+  if (persisting.value) return
+  data.value.todos = data.value.todos.filter(t => t.id !== id)
   persist()
 }
 function onMove({ id, status, projectId, placement }) {
@@ -478,7 +503,8 @@ onMounted(load)
             <ElRadioGroup v-model="todoFilter" class="todo-tabs" aria-label="待办筛选" size="small"><ElRadioButton v-for="filter in ['待完成', '已完成', '全部']" :key="filter" :value="filter">{{ filter }}</ElRadioButton></ElRadioGroup>
             <ul class="todo-items">
               <li v-for="todo in visibleTodos" :key="todo.id" class="todo-item" :class="{ checked: todo.done }">
-                <ElCheckbox :model-value="todo.done" @update:model-value="!persisting && (todo.done = $event, persist())">{{ todo.title }}</ElCheckbox>
+                <ElCheckbox :model-value="todo.done" @update:model-value="!persisting && (todo.done = $event, persist())" />
+                <button type="button" class="todo-title" @click="openTodo(todo)">{{ todo.title }}</button>
                 <ElButton text class="icon-button delete-todo" :aria-label="`删除待办：${todo.title}`" title="删除待办" @click="deleteTodo(todo.id)"><Icon name="Delete" :size="16" /></ElButton>
               </li>
             </ul>
@@ -547,6 +573,13 @@ onMounted(load)
             </div>
           </div>
           <div class="dialog-actions"><ElButton class="cancel-button" @click="categoryDialog = false">取消</ElButton><ElButton type="primary" native-type="submit">保存分类</ElButton></div>
+        </ElForm>
+      </ElDialog>
+      <ElDialog v-model="todoDialog" title="待办详情" width="min(480px, 92vw)">
+        <ElForm class="task-form" label-position="top" @submit.prevent="saveTodo">
+          <ElFormItem label="标题"><ElInput v-model="editingTodo.title" placeholder="待办标题" maxlength="100" /></ElFormItem>
+          <ElFormItem label="详细内容"><ElInput v-model="editingTodo.description" type="textarea" :rows="4" placeholder="补充详细内容（选填）" /></ElFormItem>
+          <div class="dialog-actions"><ElButton class="cancel-button" @click="todoDialog = false">取消</ElButton><ElButton type="primary" native-type="submit">保存</ElButton></div>
         </ElForm>
       </ElDialog>
     </div>
